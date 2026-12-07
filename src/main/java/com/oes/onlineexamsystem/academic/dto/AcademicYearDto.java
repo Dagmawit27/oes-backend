@@ -29,12 +29,18 @@ public class AcademicYearDto {
     private Boolean isCurrent;
 
     public static AcademicYearDto fromEntity(AcademicYear year) {
+        LocalDate today = LocalDate.now();
+        boolean activeByDate = year.getStartDate() != null
+                && year.getEndDate() != null
+                && !today.isBefore(year.getStartDate())
+                && !today.isAfter(year.getEndDate());
+
         return AcademicYearDto.builder()
                 .id(year.getId())
                 .name(year.getName())
                 .startDate(year.getStartDate())
                 .endDate(year.getEndDate())
-                .isCurrent(year.getIsCurrent())
+                .isCurrent(activeByDate)
                 .build();
     }
 }

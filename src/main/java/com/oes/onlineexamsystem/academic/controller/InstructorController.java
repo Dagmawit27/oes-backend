@@ -22,8 +22,13 @@ public class InstructorController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<InstructorDto>>> getAllInstructors() {
-        List<InstructorDto> instructors = instructorService.getAllInstructors();
+    public ResponseEntity<ApiResponse<List<InstructorDto>>> getAllInstructors(
+            @RequestParam(required = false) Long programId,
+            @RequestParam(required = false) Long departmentId,
+            @RequestParam(required = false) Long courseOfferingId) {
+        List<InstructorDto> instructors = (programId != null || departmentId != null || courseOfferingId != null)
+                ? instructorService.getScopedInstructors(programId, departmentId, courseOfferingId)
+                : instructorService.getAllInstructors();
         return ResponseEntity.ok(ApiResponse.success("Instructors retrieved successfully", instructors));
     }
 

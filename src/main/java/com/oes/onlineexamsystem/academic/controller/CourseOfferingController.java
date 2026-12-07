@@ -30,9 +30,10 @@ public class CourseOfferingController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<CourseOfferingDto>>> getAllOfferings(
-            @RequestParam(required = false) Long semesterId) {
-        List<CourseOfferingDto> offerings = semesterId != null
-                ? courseOfferingService.getOfferingsBySemester(semesterId)
+            @RequestParam(required = false) Long semesterId,
+            @RequestParam(required = false) Long programId) {
+        List<CourseOfferingDto> offerings = (semesterId != null || programId != null)
+                ? courseOfferingService.getScopedOfferings(programId, semesterId)
                 : courseOfferingService.getAllOfferings();
         return ResponseEntity.ok(ApiResponse.success("Course assignments retrieved successfully", offerings));
     }

@@ -23,6 +23,9 @@ public class EnrollmentDto {
     private String studentName;
     private String studentRegistrationNumber;
     private String studentEmail;
+    private Integer studentYearOfStudy;
+    private Long studentProgramId;
+    private String studentProgramCode;
 
     @NotNull(message = "Course assignment ID is required")
     private Long courseOfferingId;
@@ -43,6 +46,9 @@ public class EnrollmentDto {
                 .studentName(enrollment.getStudent().getUser().getFullName())
                 .studentRegistrationNumber(enrollment.getStudent().getRegistrationNumber())
                 .studentEmail(enrollment.getStudent().getUser().getEmail())
+                .studentYearOfStudy(enrollment.getStudent().getYearOfStudy())
+                .studentProgramId(enrollment.getStudent().getProgram() != null ? enrollment.getStudent().getProgram().getId() : null)
+                .studentProgramCode(enrollment.getStudent().getProgram() != null ? enrollment.getStudent().getProgram().getCode() : null)
                 .courseOfferingId(enrollment.getCourseOffering().getId())
                 .courseName(enrollment.getCourseOffering().getCourse().getName())
                 .courseCode(enrollment.getCourseOffering().getCourse().getCode())

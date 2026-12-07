@@ -41,6 +41,15 @@ public class ProgramController {
                 .body(ApiResponse.success("Program created successfully", created));
     }
 
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<ProgramDto>> updateProgram(
+            @PathVariable Long id,
+            @Valid @RequestBody ProgramDto dto) {
+        ProgramDto updated = programService.updateProgram(id, dto);
+        return ResponseEntity.ok(ApiResponse.success("Program updated successfully", updated));
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> deleteProgram(@PathVariable Long id) {

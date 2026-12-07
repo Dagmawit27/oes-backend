@@ -3,6 +3,7 @@ package com.oes.onlineexamsystem.academic.service;
 import com.oes.onlineexamsystem.academic.dto.CourseOfferingDto;
 import com.oes.onlineexamsystem.academic.entity.*;
 import com.oes.onlineexamsystem.academic.repository.*;
+import com.oes.onlineexamsystem.common.exception.BusinessRuleException;
 import com.oes.onlineexamsystem.common.exception.DuplicateResourceException;
 import com.oes.onlineexamsystem.common.exception.ResourceNotFoundException;
 import com.oes.onlineexamsystem.common.exception.UnauthorizedException;
@@ -60,6 +61,16 @@ public class CourseOfferingService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<CourseOfferingDto> getScopedOfferings(Long programId, Long semesterId) {
+        if (programId != null && !programRepository.existsById(programId)) {
+            throw new ResourceNotFoundException("Program", "id", programId);
+        }
+        return courseOfferingRepository.findScopedOfferings(programId, semesterId).stream()
+                .map(this::mapOfferingWithCount)
+                .toList();
+    }
+
     @Transactional
     public List<CourseOfferingDto> getOfferingsByInstructorUserId(Long userId) {
         Instructor instructor = instructorRepository.findByUserId(userId).orElse(null);
@@ -94,6 +105,16 @@ public class CourseOfferingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Program", "id", programId));
     }
 
+    private void validateCourseBelongsToProgramDepartment(Course course, Program program) {
+        if (program != null && course.getDepartment() != null && program.getDepartment() != null
+                && !course.getDepartment().getId().equals(program.getDepartment().getId())) {
+            throw new BusinessRuleException(
+                    "Course '" + course.getCode() + "' belongs to department '" + course.getDepartment().getName()
+                            + "' and cannot be assigned to program '" + program.getName() + "'"
+            );
+        }
+    }
+
     @Transactional
     public CourseOfferingDto createOffering(CourseOfferingDto dto) {
         String normalizedSection = dto.getSection().trim().toUpperCase();
@@ -113,6 +134,7 @@ public class CourseOfferingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Instructor", "id", dto.getInstructorId()));
 
         Program program = resolveProgram(dto.getProgramId());
+        validateCourseBelongsToProgramDepartment(course, program);
 
         CourseOffering offering = CourseOffering.builder()
                 .course(course)
@@ -152,6 +174,7 @@ public class CourseOfferingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Instructor", "id", dto.getInstructorId()));
 
         Program program = resolveProgram(dto.getProgramId());
+        validateCourseBelongsToProgramDepartment(course, program);
 
         offering.setCourse(course);
         offering.setSemester(semester);

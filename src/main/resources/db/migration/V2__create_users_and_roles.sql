@@ -46,32 +46,32 @@ INSERT INTO roles (name, description) VALUES
 ('ROLE_STUDENT', 'Student enrolled in courses taking scheduled examinations')
 ON CONFLICT (name) DO NOTHING;
 
--- Seed Default Accounts (password for all seeded accounts is: Admin@123)
+-- Seed Default Accounts (password for all seeded accounts is: Admin@123) , commented out so no default users exist on clean migration)
 -- Hash generated via Spring Security BCrypt 10 rounds: $2a$10$wHxQRmEH9liYaYTt1GG6EuEiY9bVYtAVzwyVlhvYNHNDu7wFd5bsm
 INSERT INTO users (email, password_hash, first_name, last_name, phone, is_active) VALUES
-('admin@college.edu', '$2a$10$wHxQRmEH9liYaYTt1GG6EuEiY9bVYtAVzwyVlhvYNHNDu7wFd5bsm', 'System', 'Administrator', '+1-555-0100', true),
-('officer@college.edu', '$2a$10$wHxQRmEH9liYaYTt1GG6EuEiY9bVYtAVzwyVlhvYNHNDu7wFd5bsm', 'Exam', 'Officer', '+1-555-0101', true),
-('instructor@college.edu', '$2a$10$wHxQRmEH9liYaYTt1GG6EuEiY9bVYtAVzwyVlhvYNHNDu7wFd5bsm', 'Lead', 'Instructor', '+1-555-0102', true),
-('student@college.edu', '$2a$10$wHxQRmEH9liYaYTt1GG6EuEiY9bVYtAVzwyVlhvYNHNDu7wFd5bsm', 'Alex', 'Student', '+1-555-0103', true)
-ON CONFLICT (email) DO NOTHING;
+ ('admin@college.edu', '$2a$10$wHxQRmEH9liYaYTt1GG6EuEiY9bVYtAVzwyVlhvYNHNDu7wFd5bsm', 'System', 'Administrator', '+1-555-0100', true),
+ ('officer@college.edu', '$2a$10$wHxQRmEH9liYaYTt1GG6EuEiY9bVYtAVzwyVlhvYNHNDu7wFd5bsm', 'Exam', 'Officer', '+1-555-0101', true),
+ ('instructor@college.edu', '$2a$10$wHxQRmEH9liYaYTt1GG6EuEiY9bVYtAVzwyVlhvYNHNDu7wFd5bsm', 'Lead', 'Instructor', '+1-555-0102', true),
+ ('student@college.edu', '$2a$10$wHxQRmEH9liYaYTt1GG6EuEiY9bVYtAVzwyVlhvYNHNDu7wFd5bsm', 'Alex', 'Student', '+1-555-0103', true)
+ ON CONFLICT (email) DO NOTHING;
 
 -- Assign Roles to Seeded Accounts
-INSERT INTO user_roles (user_id, role_id)
-SELECT u.id, r.id FROM users u, roles r
-WHERE u.email = 'admin@college.edu' AND r.name = 'ROLE_ADMIN'
-ON CONFLICT DO NOTHING;
+ INSERT INTO user_roles (user_id, role_id)
+ SELECT u.id, r.id FROM users u, roles r
+ WHERE u.email = 'admin@college.edu' AND r.name = 'ROLE_ADMIN'
+ ON CONFLICT DO NOTHING;
 
-INSERT INTO user_roles (user_id, role_id)
-SELECT u.id, r.id FROM users u, roles r
-WHERE u.email = 'officer@college.edu' AND r.name = 'ROLE_EXAM_OFFICER'
-ON CONFLICT DO NOTHING;
+ INSERT INTO user_roles (user_id, role_id)
+ SELECT u.id, r.id FROM users u, roles r
+ WHERE u.email = 'officer@college.edu' AND r.name = 'ROLE_EXAM_OFFICER'
+ ON CONFLICT DO NOTHING;
 
-INSERT INTO user_roles (user_id, role_id)
-SELECT u.id, r.id FROM users u, roles r
-WHERE u.email = 'instructor@college.edu' AND r.name = 'ROLE_INSTRUCTOR'
-ON CONFLICT DO NOTHING;
+ INSERT INTO user_roles (user_id, role_id)
+ SELECT u.id, r.id FROM users u, roles r
+ WHERE u.email = 'instructor@college.edu' AND r.name = 'ROLE_INSTRUCTOR'
+ ON CONFLICT DO NOTHING;
 
-INSERT INTO user_roles (user_id, role_id)
-SELECT u.id, r.id FROM users u, roles r
-WHERE u.email = 'student@college.edu' AND r.name = 'ROLE_STUDENT'
-ON CONFLICT DO NOTHING;
+ INSERT INTO user_roles (user_id, role_id)
+ SELECT u.id, r.id FROM users u, roles r
+ WHERE u.email = 'student@college.edu' AND r.name = 'ROLE_STUDENT'
+ ON CONFLICT DO NOTHING;

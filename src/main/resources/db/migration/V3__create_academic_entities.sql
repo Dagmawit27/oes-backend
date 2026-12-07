@@ -105,65 +105,65 @@ CREATE INDEX IF NOT EXISTS idx_course_offerings_instructor ON course_offerings(i
 CREATE INDEX IF NOT EXISTS idx_enrollments_student ON enrollments(student_id);
 CREATE INDEX IF NOT EXISTS idx_enrollments_offering ON enrollments(course_offering_id);
 
--- Seed Academic Foundation Data
-INSERT INTO departments (name, code, description) VALUES
-('Computer Science and Information Technology', 'CSIT', 'Department of Computer Science and Software Engineering'),
-('Mathematics and Statistics', 'MATH', 'Department of Pure and Applied Mathematics')
-ON CONFLICT (code) DO NOTHING;
-
-INSERT INTO programs (department_id, name, code, degree_type, duration_years)
-SELECT d.id, 'Bachelor of Science in Computer Science', 'BSCS', 'BACHELOR_OF_SCIENCE', 4
-FROM departments d WHERE d.code = 'CSIT'
-ON CONFLICT (code) DO NOTHING;
-
-INSERT INTO programs (department_id, name, code, degree_type, duration_years)
-SELECT d.id, 'Bachelor of Science in Software Engineering', 'BSSE', 'BACHELOR_OF_SCIENCE', 4
-FROM departments d WHERE d.code = 'CSIT'
-ON CONFLICT (code) DO NOTHING;
-
-INSERT INTO academic_years (name, start_date, end_date, is_current) VALUES
-('2025-2026', '2025-09-01', '2026-06-30', true)
-ON CONFLICT (name) DO NOTHING;
-
-INSERT INTO semesters (academic_year_id, name, semester_number, start_date, end_date, is_current)
-SELECT ay.id, 'Fall 2025', 1, '2025-09-01', '2026-01-31', true
-FROM academic_years ay WHERE ay.name = '2025-2026'
-ON CONFLICT DO NOTHING;
-
-INSERT INTO courses (department_id, name, code, description, credits)
-SELECT d.id, 'Introduction to Computer Science', 'CS101', 'Foundations of computing, problem solving, and algorithms', 3
-FROM departments d WHERE d.code = 'CSIT'
-ON CONFLICT (code) DO NOTHING;
-
-INSERT INTO courses (department_id, name, code, description, credits)
-SELECT d.id, 'Data Structures & Algorithms', 'CS201', 'Analysis of linear and non-linear data structures, sorting and graph algorithms', 4
-FROM departments d WHERE d.code = 'CSIT'
-ON CONFLICT (code) DO NOTHING;
-
--- Link Seeded Instructor
-INSERT INTO instructors (user_id, department_id, employee_id, specialization)
-SELECT u.id, d.id, 'INS-001', 'Algorithms & Software Engineering'
-FROM users u, departments d
-WHERE u.email = 'instructor@college.edu' AND d.code = 'CSIT'
-ON CONFLICT (user_id) DO NOTHING;
-
--- Link Seeded Student
-INSERT INTO students (user_id, program_id, registration_number, year_of_study)
-SELECT u.id, p.id, 'STU-2025-001', 2
-FROM users u, programs p
-WHERE u.email = 'student@college.edu' AND p.code = 'BSCS'
-ON CONFLICT (user_id) DO NOTHING;
-
--- Seed Course Offering for CS101 in Fall 2025 taught by INS-001
-INSERT INTO course_offerings (course_id, semester_id, instructor_id, section, max_students)
-SELECT c.id, s.id, i.id, 'A', 60
-FROM courses c, semesters s, instructors i
-WHERE c.code = 'CS101' AND s.name = 'Fall 2025' AND i.employee_id = 'INS-001'
-ON CONFLICT DO NOTHING;
-
--- Enroll Seeded Student into CS101 Offering
-INSERT INTO enrollments (student_id, course_offering_id, status)
-SELECT st.id, co.id, 'ACTIVE'
-FROM students st, course_offerings co, courses c
-WHERE st.registration_number = 'STU-2025-001' AND co.course_id = c.id AND c.code = 'CS101'
-ON CONFLICT DO NOTHING;
+-- Seed Academic Foundation Data (commented out)
+-- INSERT INTO departments (name, code, description) VALUES
+-- ('Computer Science and Information Technology', 'CSIT', 'Department of Computer Science and Software Engineering'),
+-- ('Mathematics and Statistics', 'MATH', 'Department of Pure and Applied Mathematics')
+-- ON CONFLICT (code) DO NOTHING;
+--
+-- INSERT INTO programs (department_id, name, code, degree_type, duration_years)
+-- SELECT d.id, 'Bachelor of Science in Computer Science', 'BSCS', 'BACHELOR_OF_SCIENCE', 4
+-- FROM departments d WHERE d.code = 'CSIT'
+-- ON CONFLICT (code) DO NOTHING;
+--
+-- INSERT INTO programs (department_id, name, code, degree_type, duration_years)
+-- SELECT d.id, 'Bachelor of Science in Software Engineering', 'BSSE', 'BACHELOR_OF_SCIENCE', 4
+-- FROM departments d WHERE d.code = 'CSIT'
+-- ON CONFLICT (code) DO NOTHING;
+--
+-- INSERT INTO academic_years (name, start_date, end_date, is_current) VALUES
+-- ('2025-2026', '2025-09-01', '2026-06-30', true)
+-- ON CONFLICT (name) DO NOTHING;
+--
+-- INSERT INTO semesters (academic_year_id, name, semester_number, start_date, end_date, is_current)
+-- SELECT ay.id, 'Fall 2025', 1, '2025-09-01', '2026-01-31', true
+-- FROM academic_years ay WHERE ay.name = '2025-2026'
+-- ON CONFLICT DO NOTHING;
+--
+-- INSERT INTO courses (department_id, name, code, description, credits)
+-- SELECT d.id, 'Introduction to Computer Science', 'CS101', 'Foundations of computing, problem solving, and algorithms', 3
+-- FROM departments d WHERE d.code = 'CSIT'
+-- ON CONFLICT (code) DO NOTHING;
+--
+-- INSERT INTO courses (department_id, name, code, description, credits)
+-- SELECT d.id, 'Data Structures & Algorithms', 'CS201', 'Analysis of linear and non-linear data structures, sorting and graph algorithms', 4
+-- FROM departments d WHERE d.code = 'CSIT'
+-- ON CONFLICT (code) DO NOTHING;
+--
+-- -- Link Seeded Instructor
+-- INSERT INTO instructors (user_id, department_id, employee_id, specialization)
+-- SELECT u.id, d.id, 'INS-001', 'Algorithms & Software Engineering'
+-- FROM users u, departments d
+-- WHERE u.email = 'instructor@college.edu' AND d.code = 'CSIT'
+-- ON CONFLICT (user_id) DO NOTHING;
+--
+-- -- Link Seeded Student
+-- INSERT INTO students (user_id, program_id, registration_number, year_of_study)
+-- SELECT u.id, p.id, 'STU-2025-001', 2
+-- FROM users u, programs p
+-- WHERE u.email = 'student@college.edu' AND p.code = 'BSCS'
+-- ON CONFLICT (user_id) DO NOTHING;
+--
+-- -- Seed Course Offering for CS101 in Fall 2025 taught by INS-001
+-- INSERT INTO course_offerings (course_id, semester_id, instructor_id, section, max_students)
+-- SELECT c.id, s.id, i.id, 'A', 60
+-- FROM courses c, semesters s, instructors i
+-- WHERE c.code = 'CS101' AND s.name = 'Fall 2025' AND i.employee_id = 'INS-001'
+-- ON CONFLICT DO NOTHING;
+--
+-- -- Enroll Seeded Student into CS101 Offering
+-- INSERT INTO enrollments (student_id, course_offering_id, status)
+-- SELECT st.id, co.id, 'ACTIVE'
+-- FROM students st, course_offerings co, courses c
+-- WHERE st.registration_number = 'STU-2025-001' AND co.course_id = c.id AND c.code = 'CS101'
+-- ON CONFLICT DO NOTHING;

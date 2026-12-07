@@ -70,70 +70,70 @@ CREATE INDEX IF NOT EXISTS idx_exam_notifications_user ON exam_notifications(use
 CREATE INDEX IF NOT EXISTS idx_exam_notifications_schedule ON exam_notifications(schedule_id);
 
 -- ==============================================================================
--- Seed Sample Rooms, Schedule, and Student Eligibility
+-- Seed Sample Rooms, Schedule, and Student Eligibility (commented out)
 -- ==============================================================================
 
--- Seed Physical Examination Rooms
-INSERT INTO exam_rooms (name, building, capacity, is_active)
-VALUES
-    ('Lab 201 - Computer Center', 'Tech Block A', 45, true),
-    ('Lecture Hall 101', 'Science Complex', 120, true),
-    ('Auditorium Main', 'Administration Building', 250, true)
-ON CONFLICT (name) DO NOTHING;
-
--- Seed Examination Schedule for Approved CS101 Midterm
-INSERT INTO exam_schedules (
-    examination_id, scheduled_start_at, scheduled_close_at, duration_minutes,
-    room_id, timezone, status, instructions, created_by
-)
-SELECT
-    e.id,
-    CURRENT_TIMESTAMP + INTERVAL '3 days',
-    CURRENT_TIMESTAMP + INTERVAL '3 days' + INTERVAL '4 hours',
-    e.duration_minutes,
-    r.id,
-    'UTC',
-    'SCHEDULED',
-    'Please arrive 15 minutes before exam start. Bring college student ID.',
-    u.id
-FROM examinations e
-CROSS JOIN users u
-LEFT JOIN exam_rooms r ON r.name = 'Lab 201 - Computer Center'
-WHERE e.title = 'CS101 Midterm Examination - Fall 2025'
-  AND u.email = 'officer@college.edu'
-LIMIT 1;
-
--- Update Examination status to SCHEDULED
-UPDATE examinations
-SET status = 'SCHEDULED'
-WHERE title = 'CS101 Midterm Examination - Fall 2025';
-
--- Generate Student Eligibility for Alex Student (enrolled in CS101 Section A)
-INSERT INTO exam_eligibilities (schedule_id, student_id, eligibility_status, reason)
-SELECT
-    s.id,
-    stu.id,
-    'ELIGIBLE',
-    'Enrolled in CS101 Section A'
-FROM exam_schedules s
-JOIN examinations e ON s.examination_id = e.id
-JOIN course_offerings co ON e.course_offering_id = co.id
-JOIN enrollments en ON en.course_offering_id = co.id
-JOIN students stu ON en.student_id = stu.id
-WHERE e.title = 'CS101 Midterm Examination - Fall 2025'
-  AND stu.registration_number = 'STU-2025-001'
-ON CONFLICT (schedule_id, student_id) DO NOTHING;
-
--- Seed Notification for Student
-INSERT INTO exam_notifications (schedule_id, user_id, event_type, title, message)
-SELECT
-    s.id,
-    stu.user_id,
-    'EXAM_SCHEDULED',
-    'Examination Scheduled: CS101 Midterm',
-    'Your examination for CS101 has been scheduled. Review your schedule for start times and room allocation.'
-FROM exam_schedules s
-JOIN examinations e ON s.examination_id = e.id
-JOIN students stu ON stu.registration_number = 'STU-2025-001'
-WHERE e.title = 'CS101 Midterm Examination - Fall 2025'
-LIMIT 1;
+-- -- Seed Physical Examination Rooms
+-- INSERT INTO exam_rooms (name, building, capacity, is_active)
+-- VALUES
+--     ('Lab 201 - Computer Center', 'Tech Block A', 45, true),
+--     ('Lecture Hall 101', 'Science Complex', 120, true),
+--     ('Auditorium Main', 'Administration Building', 250, true)
+-- ON CONFLICT (name) DO NOTHING;
+--
+-- -- Seed Examination Schedule for Approved CS101 Midterm
+-- INSERT INTO exam_schedules (
+--     examination_id, scheduled_start_at, scheduled_close_at, duration_minutes,
+--     room_id, timezone, status, instructions, created_by
+-- )
+-- SELECT
+--     e.id,
+--     CURRENT_TIMESTAMP + INTERVAL '3 days',
+--     CURRENT_TIMESTAMP + INTERVAL '3 days' + INTERVAL '4 hours',
+--     e.duration_minutes,
+--     r.id,
+--     'UTC',
+--     'SCHEDULED',
+--     'Please arrive 15 minutes before exam start. Bring college student ID.',
+--     u.id
+-- FROM examinations e
+-- CROSS JOIN users u
+-- LEFT JOIN exam_rooms r ON r.name = 'Lab 201 - Computer Center'
+-- WHERE e.title = 'CS101 Midterm Examination - Fall 2025'
+--   AND u.email = 'officer@college.edu'
+-- LIMIT 1;
+--
+-- -- Update Examination status to SCHEDULED
+-- UPDATE examinations
+-- SET status = 'SCHEDULED'
+-- WHERE title = 'CS101 Midterm Examination - Fall 2025';
+--
+-- -- Generate Student Eligibility for Alex Student (enrolled in CS101 Section A)
+-- INSERT INTO exam_eligibilities (schedule_id, student_id, eligibility_status, reason)
+-- SELECT
+--     s.id,
+--     stu.id,
+--     'ELIGIBLE',
+--     'Enrolled in CS101 Section A'
+-- FROM exam_schedules s
+-- JOIN examinations e ON s.examination_id = e.id
+-- JOIN course_offerings co ON e.course_offering_id = co.id
+-- JOIN enrollments en ON en.course_offering_id = co.id
+-- JOIN students stu ON en.student_id = stu.id
+-- WHERE e.title = 'CS101 Midterm Examination - Fall 2025'
+--   AND stu.registration_number = 'STU-2025-001'
+-- ON CONFLICT (schedule_id, student_id) DO NOTHING;
+--
+-- -- Seed Notification for Student
+-- INSERT INTO exam_notifications (schedule_id, user_id, event_type, title, message)
+-- SELECT
+--     s.id,
+--     stu.user_id,
+--     'EXAM_SCHEDULED',
+--     'Examination Scheduled: CS101 Midterm',
+--     'Your examination for CS101 has been scheduled. Review your schedule for start times and room allocation.'
+-- FROM exam_schedules s
+-- JOIN examinations e ON s.examination_id = e.id
+-- JOIN students stu ON stu.registration_number = 'STU-2025-001'
+-- WHERE e.title = 'CS101 Midterm Examination - Fall 2025'
+-- LIMIT 1;

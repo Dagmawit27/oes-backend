@@ -2,8 +2,13 @@ package com.oes.onlineexamsystem.academic.service;
 
 import com.oes.onlineexamsystem.academic.dto.BulkImportResultDto;
 import com.oes.onlineexamsystem.academic.dto.StudentDto;
+import com.oes.onlineexamsystem.academic.entity.CourseOffering;
+import com.oes.onlineexamsystem.academic.entity.Enrollment;
+import com.oes.onlineexamsystem.academic.entity.EnrollmentStatus;
 import com.oes.onlineexamsystem.academic.entity.Program;
 import com.oes.onlineexamsystem.academic.entity.Student;
+import com.oes.onlineexamsystem.academic.repository.CourseOfferingRepository;
+import com.oes.onlineexamsystem.academic.repository.EnrollmentRepository;
 import com.oes.onlineexamsystem.academic.repository.ProgramRepository;
 import com.oes.onlineexamsystem.academic.repository.StudentRepository;
 import com.oes.onlineexamsystem.common.exception.BusinessRuleException;
@@ -35,17 +40,23 @@ public class StudentService {
     private final ProgramRepository programRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CourseOfferingRepository courseOfferingRepository;
+    private final EnrollmentRepository enrollmentRepository;
 
     public StudentService(StudentRepository studentRepository,
                           UserRepository userRepository,
                           ProgramRepository programRepository,
                           RoleRepository roleRepository,
-                          PasswordEncoder passwordEncoder) {
+                          PasswordEncoder passwordEncoder,
+                          CourseOfferingRepository courseOfferingRepository,
+                          EnrollmentRepository enrollmentRepository) {
         this.studentRepository = studentRepository;
         this.userRepository = userRepository;
         this.programRepository = programRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
+        this.courseOfferingRepository = courseOfferingRepository;
+        this.enrollmentRepository = enrollmentRepository;
     }
 
     @Transactional
@@ -82,6 +93,17 @@ public class StudentService {
     public List<StudentDto> getAllStudents() {
         syncStudentsFromUsers();
         return studentRepository.findAll().stream()
+                .map(StudentDto::fromEntity)
+                .toList();
+    }
+
+    @Transactional
+    public List<StudentDto> getStudentsByProgram(Long programId) {
+        syncStudentsFromUsers();
+        if (!programRepository.existsById(programId)) {
+            throw new ResourceNotFoundException("Program", "id", programId);
+        }
+        return studentRepository.findByProgramId(programId).stream()
                 .map(StudentDto::fromEntity)
                 .toList();
     }
@@ -140,14 +162,41 @@ public class StudentService {
 
     @Transactional
     public BulkImportResultDto importStudentsFromCsv(MultipartFile file) {
+        return importStudentsFromCsv(file, null, null);
+    }
+
+    @Transactional
+    public BulkImportResultDto importStudentsFromCsv(MultipartFile file, Long scopedProgramId, Long courseOfferingId) {
         if (file == null || file.isEmpty()) {
             throw new BusinessRuleException("Please upload a valid, non-empty CSV file");
+        }
+
+        Program scopedProgram = null;
+        if (scopedProgramId != null) {
+            scopedProgram = programRepository.findById(scopedProgramId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Program", "id", scopedProgramId));
+        }
+
+        CourseOffering scopedOffering = null;
+        if (courseOfferingId != null) {
+            scopedOffering = courseOfferingRepository.findById(courseOfferingId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Course Assignment", "id", courseOfferingId));
+            if (scopedProgram != null && scopedOffering.getProgram() != null
+                    && !scopedOffering.getProgram().getId().equals(scopedProgram.getId())) {
+                throw new BusinessRuleException("Selected course assignment does not belong to the scoped degree program");
+            }
+            if (!Boolean.TRUE.equals(scopedOffering.getIsActive())) {
+                throw new BusinessRuleException("Cannot auto-enroll imported students into an inactive course assignment");
+            }
         }
 
         List<BulkImportResultDto.ImportErrorDetail> errors = new ArrayList<>();
         int total = 0;
         int success = 0;
         int failed = 0;
+        long activeEnrolled = scopedOffering != null
+                ? enrollmentRepository.countByCourseOfferingIdAndStatus(scopedOffering.getId(), EnrollmentStatus.ACTIVE)
+                : 0;
 
         Role studentRole = roleRepository.findByName(RoleName.ROLE_STUDENT)
                 .orElseThrow(() -> new ResourceNotFoundException("Role", "name", RoleName.ROLE_STUDENT.name()));
@@ -237,6 +286,16 @@ public class StudentService {
                     continue;
                 }
 
+                if (scopedProgram != null && !programOpt.get().getId().equals(scopedProgram.getId())) {
+                    failed++;
+                    errors.add(new BulkImportResultDto.ImportErrorDetail(
+                            lineNumber,
+                            regNumber,
+                            "Program code '" + programCode + "' does not match the currently scoped program '" + scopedProgram.getCode() + "'"
+                    ));
+                    continue;
+                }
+
                 // Check or create User
                 User user;
                 var userOpt = userRepository.findByEmailIgnoreCase(email);
@@ -272,7 +331,26 @@ public class StudentService {
                         .yearOfStudy(yearOfStudy)
                         .build();
 
-                studentRepository.save(student);
+                Student savedStudent = studentRepository.save(student);
+                if (scopedOffering != null
+                        && !enrollmentRepository.existsByStudentIdAndCourseOfferingId(savedStudent.getId(), scopedOffering.getId())) {
+                    if (activeEnrolled < scopedOffering.getMaxStudents()) {
+                        Enrollment enrollment = Enrollment.builder()
+                                .student(savedStudent)
+                                .courseOffering(scopedOffering)
+                                .enrolledDate(java.time.LocalDate.now())
+                                .status(EnrollmentStatus.ACTIVE)
+                                .build();
+                        enrollmentRepository.save(enrollment);
+                        activeEnrolled++;
+                    } else {
+                        errors.add(new BulkImportResultDto.ImportErrorDetail(
+                                lineNumber,
+                                regNumber,
+                                "Student profile created, but could not auto-enroll because course assignment capacity (" + scopedOffering.getMaxStudents() + ") was reached"
+                        ));
+                    }
+                }
                 success++;
             }
         } catch (Exception e) {

@@ -21,6 +21,7 @@ public class ProgramDto {
     private Long departmentId;
 
     private String departmentName;
+    private String departmentCode;
 
     @NotBlank(message = "Program name is required")
     private String name;
@@ -40,6 +41,7 @@ public class ProgramDto {
                 .id(program.getId())
                 .departmentId(program.getDepartment().getId())
                 .departmentName(program.getDepartment().getName())
+                .departmentCode(program.getDepartment().getCode())
                 .name(program.getName())
                 .code(program.getCode())
                 .degreeType(program.getDegreeType())

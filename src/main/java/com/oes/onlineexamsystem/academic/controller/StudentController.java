@@ -28,8 +28,11 @@ public class StudentController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'EXAM_OFFICER', 'INSTRUCTOR')")
-    public ResponseEntity<ApiResponse<List<StudentDto>>> getAllStudents() {
-        List<StudentDto> students = studentService.getAllStudents();
+    public ResponseEntity<ApiResponse<List<StudentDto>>> getAllStudents(
+            @RequestParam(required = false) Long programId) {
+        List<StudentDto> students = programId != null
+                ? studentService.getStudentsByProgram(programId)
+                : studentService.getAllStudents();
         return ResponseEntity.ok(ApiResponse.success("Students retrieved successfully", students));
     }
 
@@ -59,8 +62,10 @@ public class StudentController {
     @PostMapping(value = "/import-csv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<BulkImportResultDto>> importStudentsCsv(
-            @RequestParam("file") MultipartFile file) {
-        BulkImportResultDto result = studentService.importStudentsFromCsv(file);
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(required = false) Long programId,
+            @RequestParam(required = false) Long courseOfferingId) {
+        BulkImportResultDto result = studentService.importStudentsFromCsv(file, programId, courseOfferingId);
         return ResponseEntity.ok(ApiResponse.success("Student CSV import processed successfully", result));
     }
 }

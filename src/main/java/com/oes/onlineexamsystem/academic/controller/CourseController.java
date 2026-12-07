@@ -22,8 +22,12 @@ public class CourseController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<CourseDto>>> getAllCourses() {
-        List<CourseDto> courses = courseService.getAllCourses();
+    public ResponseEntity<ApiResponse<List<CourseDto>>> getAllCourses(
+            @RequestParam(required = false) Long departmentId,
+            @RequestParam(required = false) Long programId) {
+        List<CourseDto> courses = (departmentId != null || programId != null)
+                ? courseService.getScopedCourses(departmentId, programId)
+                : courseService.getAllCourses();
         return ResponseEntity.ok(ApiResponse.success("Courses retrieved successfully", courses));
     }
 

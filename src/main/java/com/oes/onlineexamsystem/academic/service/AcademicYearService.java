@@ -6,11 +6,13 @@ import com.oes.onlineexamsystem.academic.entity.AcademicYear;
 import com.oes.onlineexamsystem.academic.entity.Semester;
 import com.oes.onlineexamsystem.academic.repository.AcademicYearRepository;
 import com.oes.onlineexamsystem.academic.repository.SemesterRepository;
+import com.oes.onlineexamsystem.common.exception.BusinessRuleException;
 import com.oes.onlineexamsystem.common.exception.DuplicateResourceException;
 import com.oes.onlineexamsystem.common.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -40,6 +42,13 @@ public class AcademicYearService {
 
     @Transactional
     public AcademicYearDto createAcademicYear(AcademicYearDto dto) {
+        LocalDate today = LocalDate.now();
+        if (!dto.getStartDate().isAfter(today)) {
+            throw new BusinessRuleException("Academic years can only be created for future dates (start date must be after today)");
+        }
+        if (!dto.getEndDate().isAfter(dto.getStartDate())) {
+            throw new BusinessRuleException("Academic year end date must be after start date");
+        }
         if (academicYearRepository.existsByName(dto.getName().trim())) {
             throw new DuplicateResourceException("AcademicYear", "name", dto.getName());
         }
@@ -48,7 +57,7 @@ public class AcademicYearService {
                 .name(dto.getName().trim())
                 .startDate(dto.getStartDate())
                 .endDate(dto.getEndDate())
-                .isCurrent(dto.getIsCurrent() != null ? dto.getIsCurrent() : false)
+                .isCurrent(false)
                 .build();
 
         return AcademicYearDto.fromEntity(academicYearRepository.save(year));
@@ -63,6 +72,13 @@ public class AcademicYearService {
 
     @Transactional
     public SemesterDto createSemester(SemesterDto dto) {
+        LocalDate today = LocalDate.now();
+        if (!dto.getStartDate().isAfter(today)) {
+            throw new BusinessRuleException("Semesters can only be created for future dates (start date must be after today)");
+        }
+        if (!dto.getEndDate().isAfter(dto.getStartDate())) {
+            throw new BusinessRuleException("Semester end date must be after start date");
+        }
         if (semesterRepository.existsByAcademicYearIdAndSemesterNumber(dto.getAcademicYearId(), dto.getSemesterNumber())) {
             throw new DuplicateResourceException("Semester", "semesterNumber", dto.getSemesterNumber());
         }
@@ -76,7 +92,7 @@ public class AcademicYearService {
                 .semesterNumber(dto.getSemesterNumber())
                 .startDate(dto.getStartDate())
                 .endDate(dto.getEndDate())
-                .isCurrent(dto.getIsCurrent() != null ? dto.getIsCurrent() : false)
+                .isCurrent(false)
                 .build();
 
         return SemesterDto.fromEntity(semesterRepository.save(semester));

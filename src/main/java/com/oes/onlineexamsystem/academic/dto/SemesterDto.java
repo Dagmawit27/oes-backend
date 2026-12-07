@@ -37,6 +37,12 @@ public class SemesterDto {
     private Boolean isCurrent;
 
     public static SemesterDto fromEntity(Semester semester) {
+        LocalDate today = LocalDate.now();
+        boolean activeByDate = semester.getStartDate() != null
+                && semester.getEndDate() != null
+                && !today.isBefore(semester.getStartDate())
+                && !today.isAfter(semester.getEndDate());
+
         return SemesterDto.builder()
                 .id(semester.getId())
                 .academicYearId(semester.getAcademicYear().getId())
@@ -45,7 +51,7 @@ public class SemesterDto {
                 .semesterNumber(semester.getSemesterNumber())
                 .startDate(semester.getStartDate())
                 .endDate(semester.getEndDate())
-                .isCurrent(semester.getIsCurrent())
+                .isCurrent(activeByDate)
                 .build();
     }
 }

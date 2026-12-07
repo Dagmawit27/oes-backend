@@ -1,10 +1,14 @@
 package com.oes.onlineexamsystem.academic.service;
 
 import com.oes.onlineexamsystem.academic.dto.InstructorDto;
+import com.oes.onlineexamsystem.academic.entity.CourseOffering;
 import com.oes.onlineexamsystem.academic.entity.Department;
 import com.oes.onlineexamsystem.academic.entity.Instructor;
+import com.oes.onlineexamsystem.academic.entity.Program;
+import com.oes.onlineexamsystem.academic.repository.CourseOfferingRepository;
 import com.oes.onlineexamsystem.academic.repository.DepartmentRepository;
 import com.oes.onlineexamsystem.academic.repository.InstructorRepository;
+import com.oes.onlineexamsystem.academic.repository.ProgramRepository;
 import com.oes.onlineexamsystem.common.exception.DuplicateResourceException;
 import com.oes.onlineexamsystem.common.exception.ResourceNotFoundException;
 import com.oes.onlineexamsystem.user.entity.RoleName;
@@ -14,7 +18,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class InstructorService {
@@ -22,18 +28,58 @@ public class InstructorService {
     private final InstructorRepository instructorRepository;
     private final UserRepository userRepository;
     private final DepartmentRepository departmentRepository;
+    private final ProgramRepository programRepository;
+    private final CourseOfferingRepository courseOfferingRepository;
 
     public InstructorService(InstructorRepository instructorRepository,
                              UserRepository userRepository,
-                             DepartmentRepository departmentRepository) {
+                             DepartmentRepository departmentRepository,
+                             ProgramRepository programRepository,
+                             CourseOfferingRepository courseOfferingRepository) {
         this.instructorRepository = instructorRepository;
         this.userRepository = userRepository;
         this.departmentRepository = departmentRepository;
+        this.programRepository = programRepository;
+        this.courseOfferingRepository = courseOfferingRepository;
     }
 
     @Transactional
     public List<InstructorDto> getAllInstructors() {
         syncInstructorsFromUsers();
+        return instructorRepository.findAll().stream()
+                .map(InstructorDto::fromEntity)
+                .toList();
+    }
+
+    @Transactional
+    public List<InstructorDto> getScopedInstructors(Long programId, Long departmentId, Long courseOfferingId) {
+        syncInstructorsFromUsers();
+        if (courseOfferingId != null) {
+            CourseOffering offering = courseOfferingRepository.findById(courseOfferingId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Course Assignment", "id", courseOfferingId));
+            return offering.getInstructor() != null
+                    ? List.of(InstructorDto.fromEntity(offering.getInstructor()))
+                    : List.of();
+        }
+        if (programId != null) {
+            Program program = programRepository.findById(programId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Program", "id", programId));
+            Map<Long, Instructor> scoped = new LinkedHashMap<>();
+            instructorRepository.findByDepartmentId(program.getDepartment().getId())
+                    .forEach(ins -> scoped.put(ins.getId(), ins));
+            courseOfferingRepository.findScopedOfferings(programId, null).stream()
+                    .map(CourseOffering::getInstructor)
+                    .filter(ins -> ins != null)
+                    .forEach(ins -> scoped.put(ins.getId(), ins));
+            return scoped.values().stream()
+                    .map(InstructorDto::fromEntity)
+                    .toList();
+        }
+        if (departmentId != null) {
+            return instructorRepository.findByDepartmentId(departmentId).stream()
+                    .map(InstructorDto::fromEntity)
+                    .toList();
+        }
         return instructorRepository.findAll().stream()
                 .map(InstructorDto::fromEntity)
                 .toList();
